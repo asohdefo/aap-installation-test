@@ -1,0 +1,76 @@
+---
+- name: Backup AAP officiel avec rétention
+  hosts: all
+  connection: local
+  gather_facts: true
+
+  vars:
+    installer_dir: /home/ansible/data/aap-installation/ansible-automation-platform-containerized-setup-bundle-2.6-5-x86_64
+    inventory_file: "{{ installer_dir }}/inventory"
+    backup_root_dir: /home/ansible/data/backups
+    backup_source_dir: /home/ansible/data/backups/backups
+    retention_days: 7
+
+  tasks:
+
+    - name: Run official AAP backup
+      shell: |
+        ansible-playbook \
+          -i inventory \
+          ansible.containerized_installer.backup \
+          --vault-password-file /home/ansible/.vault_pass
+      args:
+        chdir: "{{ installer_dir }}"
+        executable: /bin/bash
+      register: backup_result
+
+    - name: Fail if backup failed
+      fail:
+        msg: |
+          Backup failed
+          RC={{ backup_result.rc }}
+      when: backup_result.rc != 0
+
+    - name: Define backup folder name
+      set_fact:
+        backup_timestamp_dir: "{{ backup_root_dir }}/backup_{{ ansible_date_time.date }}"
+
+    - name: Create dated backup directory
+      file:
+        path: "{{ backup_timestamp_dir }}"
+        state: directory
+        mode: "0750"
+
+    - name: Find generated archives
+      find:
+        paths: "{{ backup_source_dir }}"
+        patterns: "*.tar.gz"
+        file_type: file
+        recurse: false
+      register: backup_archives
+
+    - name: Move archives to dated directory
+      command:
+        cmd: mv "{{ item.path }}" "{{ backup_timestamp_dir }}/"
+      loop: "{{ backup_archives.files }}"
+      when: backup_archives.matched > 0
+
+    - name: Find old backup directories
+      find:
+        paths: "{{ backup_root_dir }}"
+        patterns: "backup_*"
+        file_type: directory
+        age: "{{ retention_days }}d"
+        recurse: false
+      register: old_backups
+
+    - name: Delete old backup directories
+      file:
+        path: "{{ item.path }}"
+        state: absent
+      loop: "{{ old_backups.files }}"
+      when: old_backups.matched > 0
+
+    - name: Display final location
+      debug:
+        msg: "Backup stored in {{ backup_timestamp_dir }}"

@@ -1,0 +1,36 @@
+---
+# ============================================================
+# Playbook : Test de connectivité AAP
+# Description :
+#   Vérifie la connectivité Ansible vers des serveurs Linux
+#   et Windows provenant de l'inventaire ServiceNow CMDB.
+#
+#   Le module de ping est sélectionné automatiquement
+#   selon le type de connexion configuré pour chaque hôte.
+#
+# Prérequis :
+#   - Inventaire ServiceNow CMDB synchronisé dans AAP
+#   - Credentials Linux et/ou Windows configurés
+#   - Connectivité SSH pour Linux et WinRM pour Windows
+#
+# ============================================================
+
+- name: Test de connectivité des serveurs Linux et Windows
+
+  # Liste des serveurs ciblés par le test
+  hosts:
+    - cprv-xxxx-104
+    - cprv-xxxx-103
+    - cprv-xxxx-105
+
+  # Désactive la collecte des informations système
+  gather_facts: false
+
+  tasks:
+    - name: Vérifier la connectivité des serveurs Linux
+      ansible.builtin.ping:
+      when: ansible_connection != "winrm"
+
+    - name: Vérifier la connectivité des serveurs Windows
+      ansible.windows.win_ping:
+      when: ansible_connection == "winrm"

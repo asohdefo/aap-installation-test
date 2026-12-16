@@ -1,0 +1,13 @@
+- hosts: localhost
+  gather_facts: false
+  collections:
+    - ansible.posix
+
+  tasks:
+    - name: Create a file using ansible.posix (EE proof)
+      ansible.posix.file:
+        path: /tmp/ee_proof_ansible_posix
+        state: touch
+
+    - ansible.builtin.debug:
+        msg: "ansible.posix resolved from embedded EE "

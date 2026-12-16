@@ -1,0 +1,10 @@
+---
+- name: Voir les hotes recus par le job
+  hosts: localhost
+  gather_facts: false
+  tasks:
+    - name: Afficher le total et les noms EAFAPP
+      ansible.builtin.debug:
+        msg:
+          total: "{{ groups['all'] | length }}"
+          eafapp: "{{ groups['all'] | select('search', '(?i)eafapp') | list }}"

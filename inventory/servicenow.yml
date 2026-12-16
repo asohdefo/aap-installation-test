@@ -1,0 +1,33 @@
+---
+# Description :
+# Cet inventaire dynamique permet de récupérer les serveurs
+# Linux et Windows depuis la CMDB ServiceNow (cmdb_ci_server).
+# Il récupère les informations des machines, crée des groupes
+# selon leur classe et leur identifiant ServiceNow (sys_id),
+# puis configure automatiquement les paramètres de connexion
+# Ansible (SSH pour Linux et WinRM pour Windows).
+# Cet inventaire est destiné à être utilisé dans AAP.
+
+plugin: servicenow.itsm.now
+
+table: cmdb_ci_server
+
+columns:
+  - name
+  - sys_class_name
+  - ip_address
+  - sys_id
+
+keyed_groups:
+  - key: sys_class_name
+    prefix: class
+
+  - key: sys_id
+    prefix: ci
+    separator: _
+
+compose:
+  ansible_host: ip_address
+  ansible_connection: "'winrm' if 'windows' in (sys_class_name | lower) else 'ssh'"
+  ansible_winrm_transport: "'ntlm'"
+  ansible_winrm_server_cert_validation: "'ignore'"

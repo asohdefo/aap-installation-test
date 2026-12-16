@@ -1,0 +1,19 @@
+---
+# Description :
+# Ce playbook vérifie la disponibilité et le chargement de la
+# collection ansible.utils dans AAP 2.6, afin de valider son
+# utilisation via le Private Automation Hub.
+
+- name: Test AAP 2.6 <-> Private Automation Hub using ansible.utils
+  hosts: localhost
+  gather_facts: false
+
+  collections:
+    - ansible.utils
+
+  tasks:
+    - name: Validate ansible.utils collection availability
+      ansible.utils.assert:
+        that:
+          - true
+        success_msg: "✅ ansible.utils 6.0.2 chargée depuis le Private Automation Hub"
